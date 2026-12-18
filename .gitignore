@@ -1,10 +1,6 @@
-# Raw ITCH data files
+.venv/
 data/
-
-# Vivado & simulation build outputs
-*.log
-*.jou
-*.str
-.Xil/
 sim_build/
+*.vcd
+results.xml
 __pycache__/
