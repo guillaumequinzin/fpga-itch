@@ -4,6 +4,7 @@ module counter (
     output logic [3:0] count
 );
     always_ff @(posedge clk) begin
-        // TODO: if rst, set count to 0; else count goes up by 1
+    if (rst) count <= 4'd0;         
+    else     count <= count + 4'd1; 
     end
 endmodule
