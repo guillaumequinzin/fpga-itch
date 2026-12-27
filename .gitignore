@@ -4,3 +4,4 @@ sim_build/
 *.vcd
 results.xml
 __pycache__/
+sw/book_cpp/book
