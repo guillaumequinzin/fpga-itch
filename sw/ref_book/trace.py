@@ -21,10 +21,10 @@ def bbo(book):
     An empty side counts as 0, 0, because hardware has no "None".
         book with a buy of 100 @ 500 and no sells  ->  (500, 100, 0, 0)
     """
+    return (book.best_bid() or (0, 0)) + (book.best_ask() or (0, 0))
     # Hint: best_bid() gives (price, shares) or None.
     #       "x or (0, 0)" means: use x, but if x is None use (0, 0) instead.
     #       Two tuples can be joined with +:  (1, 2) + (3, 4) is (1, 2, 3, 4)
-    raise NotImplementedError("TODO: bbo")
 
 
 def trace(messages, stocks):
@@ -44,12 +44,12 @@ def trace(messages, stocks):
         if msg.locate not in books:                    # a stock we don't follow
             continue
 
-        # Step 1: apply msg to the right book:  books[msg.locate]
-        # Step 2: now = bbo(that same book)
-        # Step 3: if now is different from last[msg.locate]:
-        #             yield (msg_num, names[msg.locate]) + now
-        #             and remember it:  last[msg.locate] = now
-        raise NotImplementedError("TODO: trace")
+        book = books[msg.locate]
+        book.apply(msg)
+        now = bbo(book)
+        if now != last[msg.locate]:
+            yield (msg_num, names[msg.locate]) + now
+            last[msg.locate] = now
 
 
 if __name__ == "__main__":               # (done)
