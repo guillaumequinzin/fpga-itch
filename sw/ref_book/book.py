@@ -17,12 +17,12 @@ EXAMPLE
 Work from top to bottom. After each method, run:  pytest -q -x test_book.py
 (-x stops at the first failure, so you see one problem at a time.)
 """
+
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
 
-from parser import (read_messages, parse, AddOrder, Delete, Cancel, Executed,
-                    Replace, ExecutedWithPrice)
+from parser import (read_messages, parse, AddOrder, Delete, Cancel, Executed, Replace, ExecutedWithPrice)
 
 
 @dataclass
@@ -45,42 +45,45 @@ class Book:
     # ---------- 1. Changing the book ----------
 
     def add(self, ref, is_buy, price, shares):
-        """A new order arrives."""
-        # Step 1: save an Order in self.orders under its ref.
-        # Step 2: add its shares to that price:  self.side(is_buy)[price] += ...
-        raise NotImplementedError("TODO: add")
+        self.orders[ref] = Order(is_buy, price, shares)
+        self.side(is_buy)[price] += shares
+
 
     def reduce(self, ref, shares):
         """Some shares leave an order (traded or cancelled)."""
-        # Step 1: look up the order by its ref.
-        # Step 2: subtract shares from the order AND from its price level.
-        # Step 3: if the price level is now 0, remove it:  del levels[price]
-        #         (or an empty price could still look like the best one!)
-        # Step 4: if the order has 0 shares left, remove it from self.orders.
-        # Hint: levels = self.side(order.is_buy) saves typing.
-        raise NotImplementedError("TODO: reduce")
+        order = self.orders[ref]
+        levels = self.side(order.is_buy)
+        levels[order.price] -= shares
+        if levels[order.price] == 0:
+            del levels[order.price]
+        order.shares -= shares
+        if order.shares == 0:
+            del self.orders[ref]
 
     def delete(self, ref):
         """The whole order is gone."""
-        # Hint: one line. Deleting is the same as reducing by ALL its remaining shares.
-        raise NotImplementedError("TODO: delete")
+        self.reduce(ref, self.orders[ref].shares)
 
     def replace(self, og_ref, new_ref, price, shares):
         """The old order goes away and a new one takes its place."""
-        # Hint: the message has no side, so read is_buy from the old order
-        #       BEFORE you delete it. Then use delete() and add().
-        raise NotImplementedError("TODO: replace")
+        is_buy = self.orders[og_ref].is_buy
+        self.delete(og_ref)
+        self.add(new_ref, is_buy, price, shares)
 
     # ---------- 2. Reading the book ----------
 
     def best_bid(self):
         """(price, total shares) of the highest buy price, or None if there are no buys."""
-        # Hint: "if not self.bids: return None", then max(self.bids) is the highest price.
-        raise NotImplementedError("TODO: best_bid")
-
+        if not self.bids:
+            return None
+        price = max(self.bids)
+        return (price, self.bids[price])
     def best_ask(self):
         """(price, total shares) of the lowest sell price, or None if there are no sells."""
-        raise NotImplementedError("TODO: best_ask")
+        if not self.asks:
+            return None
+        price = min(self.asks)
+        return (price, self.asks[price])
 
     # ---------- 3. Connecting it to the parser ----------
 
@@ -88,13 +91,12 @@ class Book:
         """Take one parsed message and call the right method above."""
         if isinstance(msg, AddOrder):
             self.add(msg.ref, msg.is_buy, msg.price, msg.shares)
-        # TODO: elif for Delete, then Replace.
-        # TODO: elif for Cancel, Executed and ExecutedWithPrice. All three just remove
-        #       shares, so one line covers them:  isinstance(msg, (Cancel, Executed, ...))
-        # Careful: ExecutedWithPrice has a price, but ignore it here. It's the price of
-        #       the trade. The order was waiting in the book at its ORIGINAL price.
-        else:
-            raise NotImplementedError(f"TODO: apply {type(msg).__name__}")
+        elif isinstance(msg, Delete):
+            self.delete(msg.ref)
+        elif isinstance(msg, Replace):
+            self.replace(msg.og_ref, msg.new_ref, msg.price, msg.shares)
+        elif isinstance(msg, (Cancel, Executed, ExecutedWithPrice)):
+            self.reduce(msg.ref, msg.shares)
 
 
 # ---------- 4. Try it on real data (done) ----------

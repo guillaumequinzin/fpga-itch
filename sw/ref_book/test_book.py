@@ -82,15 +82,23 @@ def test_real_order_life():
     assert b.best_bid() is None
 
 
-@pytest.mark.skip(reason="TODO")
+
 def test_apply_replace():
+    b = Book()
+    b.add(1, True, 500, 100)
+    b.apply(Replace(6711, 0, 1, 2, 50, 498))
+    assert b.best_bid() == (498, 50)
     # Yours: apply an AddOrder, then a Replace with a new price.
     # Check that the best price moved.
     ...
 
 
-@pytest.mark.skip(reason="TODO")
+
 def test_apply_executed_with_price():
+    b = Book()
+    b.add(1, True, 500, 100)
+    b.apply(ExecutedWithPrice(6711, 0, 1, 50, 999, True, 498))
+    assert b.best_bid() == (500, 50)
     # Yours: add a buy at 500, then apply an ExecutedWithPrice at a DIFFERENT price, like 498.
     # The shares must come off the 500 level.
     ...
